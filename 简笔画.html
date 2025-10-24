@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简笔画视频生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#F59E0B',
+            dark: '#1E293B',
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .canvas-shadow {
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+      }
+      .tool-active {
+        @apply bg-primary text-white;
+      }
+    }
+  </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark min-h-screen flex flex-col">
+  <!-- 顶部导航 -->
+  <header class="bg-white shadow-md py-4 px-6">
+    <div class="container mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <i class="fa fa-paint-brush text-primary text-2xl"></i>
+        <h1 class="text-[clamp(1.25rem,3vw,1.75rem)] font-bold text-dark">简笔画视频生成器</h1>
+      </div>
+      <div class="flex items-center gap-4">
+        <button class="hidden md:flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+          <i class="fa fa-save"></i>
+          <span>保存作品</span>
+        </button>
+        <button class="hidden md:flex items-center gap-1 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+          <i class="fa fa-gallery"></i>
+          <span>作品库</span>
+        </button>
+        <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition flex items-center gap-1">
+          <i class="fa fa-question-circle"></i>
+          <span class="hidden md:inline">帮助</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6">
+    <!-- 左侧工具栏 -->
+    <div class="lg:w-1/6 bg-white rounded-xl shadow-sm p-4">
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">绘画工具</h2>
+      
+      <div class="space-y-2 mb-6">
+        <button id="penTool" class="tool-active w-full p-3 rounded-lg flex items-center gap-2 transition">
+          <i class="fa fa-pencil"></i>
+          <span>铅笔</span>
+        </button>
+        <button id="eraserTool" class="w-full p-3 rounded-lg flex items-center gap-2 hover:bg-gray-100 transition">
+          <i class="fa fa-eraser"></i>
+          <span>橡皮擦</span>
+        </button>
+        <button id="lineTool" class="w-full p-3 rounded-lg flex items-center gap-2 hover:bg-gray-100 transition">
+          <i class="fa fa-minus"></i>
+          <span>直线</span>
+        </button>
+        <button id="shapeTool" class="w-full p-3 rounded-lg flex items-center gap-2 hover:bg-gray-100 transition">
+          <i class="fa fa-square-o"></i>
+          <span>形状</span>
+        </button>
+      </div>
+      
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">颜色选择</h2>
+      <div class="grid grid-cols-5 gap-2 mb-6">
+        <button class="w-8 h-8 rounded-full bg-black border-2 border-white shadow-sm" data-color="#000000"></button>
+        <button class="w-8 h-8 rounded-full bg-red-500 border-2 border-white shadow-sm" data-color="#ef4444"></button>
+        <button class="w-8 h-8 rounded-full bg-blue-500 border-2 border-white shadow-sm" data-color="#3b82f6"></button>
+        <button class="w-8 h-8 rounded-full bg-green-500 border-2 border-white shadow-sm" data-color="#10b981"></button>
+        <button class="w-8 h-8 rounded-full bg-yellow-500 border-2 border-white shadow-sm" data-color="#f59e0b"></button>
+        <button class="w-8 h-8 rounded-full bg-purple-500 border-2 border-white shadow-sm" data-color="#8b5cf6"></button>
+        <button class="w-8 h-8 rounded-full bg-pink-500 border-2 border-white shadow-sm" data-color="#ec4899"></button>
+        <button class="w-8 h-8 rounded-full bg-orange-500 border-2 border-white shadow-sm" data-color="#f97316"></button>
+        <button class="w-8 h-8 rounded-full bg-gray-500 border-2 border-white shadow-sm" data-color="#6b7280"></button>
+        <button class="w-8 h-8 rounded-full bg-white border-2 border-gray-300 shadow-sm" data-color="#ffffff"></button>
+      </div>
+      
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">画笔粗细</h2>
+      <div class="flex flex-col gap-3 mb-6">
+        <input type="range" min="1" max="20" value="3" class="w-full accent-primary" id="brushSize">
+        <div class="flex justify-between px-2">
+          <span class="text-sm text-gray-500">细</span>
+          <span class="text-sm text-gray-500">粗</span>
+        </div>
+      </div>
+      
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">动画设置</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="text-sm text-gray-600 block mb-1">绘画速度</label>
+          <select class="w-full p-2 border border-gray-300 rounded-lg">
+            <option>慢速 (适合教学)</option>
+            <option selected>中速 (平衡效果)</option>
+            <option>快速 (展示用)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm text-gray-600 block mb-1">背景风格</label>
+          <select class="w-full p-2 border border-gray-300 rounded-lg">
+            <option selected>白色背景</option>
+            <option>网格背景</option>
+            <option>素描纸纹理</option>
+            <option>透明背景</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 中间画布区域 -->
+    <div class="lg:w-3/6 flex flex-col">
+      <div class="bg-white rounded-xl shadow-sm p-4 mb-4">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-lg font-semibold">绘画画布</h2>
+          <div class="flex gap-2">
+            <button id="clearCanvas" class="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200 transition">
+              <i class="fa fa-trash-o mr-1"></i>清空
+            </button>
+            <button class="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200 transition">
+              <i class="fa fa-download mr-1"></i>导出图片
+            </button>
+          </div>
+        </div>
+        
+        <!-- 画布容器 -->
+        <div class="relative bg-gray-100 rounded-lg overflow-hidden canvas-shadow">
+          <canvas id="drawingCanvas" class="w-full aspect-square bg-white"></canvas>
+          
+          <!-- 录制状态指示器 (默认隐藏) -->
+          <div id="recordingIndicator" class="hidden absolute top-4 right-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm flex items-center gap-2">
+            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+            <span>录制中</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 时间轴 -->
+      <div class="bg-white rounded-xl shadow-sm p-4 flex-grow">
+        <h2 class="text-lg font-semibold mb-3">时间轴</h2>
+        <div class="h-32 border border-gray-200 rounded-lg relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-full bg-gray-50">
+            <!-- 时间轴刻度 -->
+            <div class="flex justify-between h-full px-4">
+              <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-500">0s</span>
+                <div class="h-full w-px bg-gray-200"></div>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-500">5s</span>
+                <div class="h-full w-px bg-gray-200"></div>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-500">10s</span>
+                <div class="h-full w-px bg-gray-200"></div>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-500">15s</span>
+                <div class="h-full w-px bg-gray-200"></div>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-500">20s</span>
+                <div class="h-full w-px bg-gray-200"></div>
+              </div>
+            </div>
+            
+            <!-- 播放头 -->
+            <div class="absolute top-0 bottom-0 w-1 bg-primary left-[30%]"></div>
+            
+            <!-- 绘画片段 -->
+            <div class="absolute top-6 h-10 bg-primary/20 rounded left-[10%] w-[40%] border border-primary/30"></div>
+            <div class="absolute top-6 h-10 bg-blue-200 rounded left-[60%] w-[20%] border border-blue-300"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 右侧视频控制区 -->
+    <div class="lg:w-2/6 bg-white rounded-xl shadow-sm p-4">
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">视频控制</h2>
+      
+      <!-- 预览窗口 -->
+      <div class="aspect-video bg-gray-100 rounded-lg mb-4 overflow-hidden relative">
+        <div class="absolute inset-0 flex items-center justify-center">
+          <i class="fa fa-film text-gray-400 text-5xl"></i>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-2 text-sm flex justify-between items-center">
+          <span>预览视频</span>
+          <span>00:00 / 00:25</span>
+        </div>
+      </div>
+      
+      <!-- 录制控制按钮 -->
+      <div class="flex justify-center gap-4 mb-6">
+        <button id="startRecord" class="p-4 bg-red-500 text-white rounded-full hover:bg-red-600 transition shadow-md">
+          <i class="fa fa-circle"></i>
+        </button>
+        <button id="pauseRecord" class="p-4 bg-gray-200 text-gray-700 rounded-full hover:bg-gray-300 transition shadow-md" disabled>
+          <i class="fa fa-pause"></i>
+        </button>
+        <button id="stopRecord" class="p-4 bg-gray-200 text-gray-700 rounded-full hover:bg-gray-300 transition shadow-md" disabled>
+          <i class="fa fa-stop"></i>
+        </button>
+      </div>
+      
+      <h2 class="text-lg font-semibold mb-4 pb-2 border-b">视频设置</h2>
+      
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="text-sm text-gray-600 block mb-1">分辨率</label>
+          <select class="w-full p-2 border border-gray-300 rounded-lg">
+            <option>720p (1280×720)</option>
+            <option selected>480p (854×480)</option>
+            <option>360p (640×360)</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="text-sm text-gray-600 block mb-1">帧率</label>
+          <select class="w-full p-2 border border-gray-300 rounded-lg">
+            <option>15 FPS (低文件大小)</option>
+            <option selected>30 FPS (平衡)</option>
+            <option>60 FPS (流畅)</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="text-sm text-gray-600 block mb-1">背景音乐</label>
+          <div class="flex items-center gap-2">
+            <select class="flex-grow p-2 border border-gray-300 rounded-lg">
+              <option>无背景音乐</option>
+              <option selected>轻松钢琴</option>
+              <option>自然音效</option>
+              <option>轻快吉他</option>
+            </select>
+            <button class="p-2 bg-gray-100 rounded hover:bg-gray-200 transition">
+              <i class="fa fa-volume-up"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 导出按钮 -->
+      <button class="w-full py-3 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition flex items-center justify-center gap-2 text-lg font-medium">
+        <i class="fa fa-video-camera"></i>
+        <span>导出简笔画视频</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-dark text-white py-6 px-6 mt-8">
+    <div class="container mx-auto">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="mb-4 md:mb-0">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-paint-brush text-primary"></i>
+            <span class="font-bold">简笔画视频生成器</span>
+          </div>
+          <p class="text-gray-400 text-sm mt-1">轻松创建你的简笔画动画视频</p>
+        </div>
+        <div class="flex gap-6">
+          <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa fa-question-circle"></i> 帮助中心</a>
+          <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa fa-file-text-o"></i> 使用条款</a>
+          <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa fa-shield"></i> 隐私政策</a>
+        </div>
+      </div>
+      <div class="border-t border-gray-700 mt-4 pt-4 text-center text-gray-400 text-sm">
+        © 2023 简笔画视频生成器 - 保留所有权利
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 初始化画布
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // 设置画布尺寸（响应式）
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const size = container.clientWidth;
+      canvas.width = size;
+      canvas.height = size;
+      
+      // 清除画布
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    
+    // 初始调整尺寸并监听窗口大小变化
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // 绘画状态变量
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let currentColor = '#000000';
+    let currentSize = 3;
+    let currentTool = 'pen';
+    
+    // 绘画工具切换
+    const toolButtons = document.querySelectorAll('#penTool, #eraserTool, #lineTool, #shapeTool');
+    toolButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        // 移除所有工具的活跃状态
+        toolButtons.forEach(btn => btn.classList.remove('tool-active'));
+        // 添加当前工具的活跃状态
+        button.classList.add('tool-active');
+        // 更新当前工具
+        currentTool = button.id.replace('Tool', '').toLowerCase();
+        
+        // 如果是橡皮擦，临时更改颜色为白色
+        if (currentTool === 'eraser') {
+          ctx.strokeStyle = 'white';
+        } else {
+          ctx.strokeStyle = currentColor;
+        }
+      });
+    });
+    
+    // 颜色选择
+    const colorButtons = document.querySelectorAll('[data-color]');
+    colorButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        currentColor = button.getAttribute('data-color');
+        // 如果不是橡皮擦工具，更新画笔颜色
+        if (currentTool !== 'eraser') {
+          ctx.strokeStyle = currentColor;
+        }
+      });
+    });
+    
+    // 画笔粗细调整
+    const brushSize = document.getElementById('brushSize');
+    brushSize.addEventListener('input', () => {
+      currentSize = parseInt(brushSize.value);
+      ctx.lineWidth = currentSize;
+    });
+    
+    // 初始化画笔设置
+    ctx.lineWidth = currentSize;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = currentColor;
+    
+    // 绘画事件处理
+    function startDrawing(e) {
+      isDrawing = true;
+      [lastX, lastY] = getCanvasCoordinates(e);
+    }
+    
+    function draw(e) {
+      if (!isDrawing) return;
+      
+      const [x, y] = getCanvasCoordinates(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      
+      [lastX, lastY] = [x, y];
+    }
+    
+    function stopDrawing() {
+      isDrawing = false;
+    }
+    
+    // 获取鼠标在画布上的坐标
+    function getCanvasCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        e.clientX - rect.left,
+        e.clientY - rect.top
+      ];
+    }
+    
+    // 绑定绘画事件
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    
+    // 触摸设备支持
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startDrawing(e.touches[0]);
+    });
+    
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      draw(e.touches[0]);
+    });
+    
+    canvas.addEventListener('touchend', stopDrawing);
+    
+    // 清空画布
+    document.getElementById('clearCanvas').addEventListener('click', () => {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+    
+    // 录制控制
+    const startRecord = document.getElementById('startRecord');
+    const pauseRecord = document.getElementById('pauseRecord');
+    const stopRecord = document.getElementById('stopRecord');
+    const recordingIndicator = document.getElementById('recordingIndicator');
+    
+    startRecord.addEventListener('click', () => {
+      startRecord.disabled = true;
+      pauseRecord.disabled = false;
+      stopRecord.disabled = false;
+      recordingIndicator.classList.remove('hidden');
+      
+      // 这里可以添加实际的录制开始逻辑
+      console.log('开始录制');
+    });
+    
+    pauseRecord.addEventListener('click', () => {
+      if (pauseRecord.innerHTML.includes('pause')) {
+        pauseRecord.innerHTML = '<i class="fa fa-play"></i>';
+        recordingIndicator.classList.add('opacity-50');
+        console.log('暂停录制');
+      } else {
+        pauseRecord.innerHTML = '<i class="fa fa-pause"></i>';
+        recordingIndicator.classList.remove('opacity-50');
+        console.log('继续录制');
+      }
+    });
+    
+    stopRecord.addEventListener('click', () => {
+      startRecord.disabled = false;
+      pauseRecord.disabled = true;
+      stopRecord.disabled = true;
+      recordingIndicator.classList.add('hidden');
+      pauseRecord.innerHTML = '<i class="fa fa-pause"></i>';
+      
+      // 这里可以添加实际的录制停止逻辑
+      console.log('停止录制');
+    });
+  </script>
+</body>
+</html>
